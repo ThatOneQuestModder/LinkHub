@@ -334,11 +334,21 @@ async function loadGillaAssets() {
 async function launchGilla() {
   await loadGillaAssets();
 
-  // Inject game HTML
+  // Inject game HTML including importmap
   const response = await fetch('porthub/gilla/index.html');
   const html = await response.text();
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');
+
+  // Get importmap from the game's HTML and inject it
+  const importmap = doc.querySelector('script[type="importmap"]');
+  if (importmap) {
+    const existing = document.head.querySelector('script[type="importmap"]');
+    if (existing) existing.remove();
+    document.head.appendChild(importmap.cloneNode(true));
+  }
+
+  // Get body elements
   const bootDiv = doc.getElementById('boot');
   const touchDiv = doc.getElementById('touch');
   const dotDiv = doc.getElementById('dot');
