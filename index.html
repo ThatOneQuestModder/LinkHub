@@ -281,6 +281,60 @@ const hubBtns = {
 };
 const hubTitle = document.querySelector('.brand .t');
 const sideNav = document.getElementById('nav');
+const main = document.querySelector('main');
+let gillaLoaded = false;
+
+async function loadGilla() {
+  if (gillaLoaded) return;
+
+  // Load CSS
+  const cssLink = document.createElement('link');
+  cssLink.rel = 'stylesheet';
+  cssLink.href = 'porthub/gilla/style.css';
+  document.head.appendChild(cssLink);
+
+  // Load JS modules in order
+  const scripts = [
+    'porthub/gilla/config.js',
+    'porthub/gilla/peerjs.min.js',
+    'porthub/gilla/boot.js'
+  ];
+
+  for (const src of scripts) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  // Load game.js as module
+  const gameScript = document.createElement('script');
+  gameScript.type = 'module';
+  gameScript.src = 'porthub/gilla/game.js';
+  document.head.appendChild(gameScript);
+
+  // Inject game HTML
+  const response = await fetch('porthub/gilla/index.html');
+  const html = await response.text();
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  const bootDiv = doc.getElementById('boot');
+  const touchDiv = doc.getElementById('touch');
+  const dotDiv = doc.getElementById('dot');
+  const monsterDiv = doc.getElementById('monsterControls');
+
+  main.innerHTML = '';
+  if (bootDiv) main.appendChild(bootDiv);
+  if (touchDiv) main.appendChild(touchDiv);
+  if (dotDiv) main.appendChild(dotDiv);
+  if (monsterDiv) main.appendChild(monsterDiv);
+
+  gillaLoaded = true;
+}
+
 function switchHub(hub) {
   currentHub = hub;
   Object.entries(hubBtns).forEach(([key, btn]) => {
@@ -290,11 +344,37 @@ function switchHub(hub) {
     hubTitle.textContent = 'PortHub';
     sideNav.style.display = 'none';
     setActive('home');
-    q.placeholder = 'PortHub coming soon…';
+    q.placeholder = 'PortHub';
+    main.style.paddingTop = '0';
+    document.body.dataset.view = 'porthub';
+    loadGilla();
   } else {
     hubTitle.textContent = 'Link Hub';
     sideNav.style.display = '';
     q.placeholder = 'search…';
+    main.style.paddingTop = '';
+    document.body.dataset.view = 'home';
+    main.innerHTML = `
+      <div class="hero">
+        <div class="eyebrow">// list by brody / yngbro</div>
+        <h1>Link Hub<i>.</i></h1>
+        <p class="sub">Everything in one place. Pick a category on the left, or hit <b>/</b> to search.</p>
+        <div class="stats">
+          <span><b id="s-links"></b> links</span>
+          <span><b id="s-cats"></b> categories</span>
+          <span>updated <b>12/10/2026</b></span>
+        </div>
+        <div class="notice"><strong>Heads up</strong>
+          some of these proxies and games have ads and may redirect you to a blocked site. Just close the tab (Ctrl+W) and carry on. Ignore any ad or pop-up that asks you to download something, install an extension or enable notifications. idc if its skidded just have fun
+        </div>
+      </div>
+      <div id="out"></div>
+      <div class="empty" id="empty">// nothing matches that.</div>
+    `;
+    // Re-attach sections
+    sections.forEach(s => {
+      if (s.sec) main.querySelector('#out')?.appendChild(s.sec);
+    });
   }
 }
 hubBtns.linkhub.addEventListener('click', () => switchHub('linkhub'));
