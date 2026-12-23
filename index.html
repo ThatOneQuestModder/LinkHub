@@ -305,11 +305,10 @@ async function loadGillaAssets() {
   cssLink.href = 'porthub/gilla/style.css';
   document.head.appendChild(cssLink);
 
-  // Load JS modules in order (config, peerjs, boot)
+  // Load config and peerjs first (no DOM dependencies)
   const scripts = [
     'porthub/gilla/config.js',
-    'porthub/gilla/peerjs.min.js',
-    'porthub/gilla/boot.js'
+    'porthub/gilla/peerjs.min.js'
   ];
 
   for (const src of scripts) {
@@ -334,24 +333,7 @@ async function loadGillaAssets() {
     document.head.appendChild(importmap.cloneNode(true));
   }
 
-  // NOW load game.js as module (importmap is already in place)
-  const gameScript = document.createElement('script');
-  gameScript.type = 'module';
-  gameScript.src = 'porthub/gilla/game.js';
-  document.head.appendChild(gameScript);
-
-  gillaAssetsLoaded = true;
-}
-
-async function launchGilla() {
-  await loadGillaAssets();
-
-  // Get body elements from already-fetched HTML
-  const response = await fetch('porthub/gilla/index.html');
-  const html = await response.text();
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
-
+  // Inject HTML elements NOW (before boot.js and game.js)
   const bootDiv = doc.getElementById('boot');
   const touchDiv = doc.getElementById('touch');
   const dotDiv = doc.getElementById('dot');
@@ -363,6 +345,26 @@ async function launchGilla() {
   if (dotDiv) main.appendChild(dotDiv);
   if (monsterDiv) main.appendChild(monsterDiv);
 
+  // NOW load boot.js (canvas exists)
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'porthub/gilla/boot.js';
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+
+  // NOW load game.js as module (importmap + DOM ready)
+  const gameScript = document.createElement('script');
+  gameScript.type = 'module';
+  gameScript.src = 'porthub/gilla/game.js';
+  document.head.appendChild(gameScript);
+
+  gillaAssetsLoaded = true;
+}
+
+async function launchGilla() {
+  await loadGillaAssets();
   gillaLoaded = true;
 }
 
