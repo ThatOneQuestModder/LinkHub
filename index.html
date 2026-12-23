@@ -299,6 +299,20 @@ let gillaAssetsLoaded = false;
 async function loadGillaAssets() {
   if (gillaAssetsLoaded) return;
 
+  // Show loading status
+  const statusDiv = document.createElement('div');
+  statusDiv.id = 'gilla-status';
+  statusDiv.style.cssText = 'position:fixed;top:10px;right:10px;background:#000;color:#0f0;padding:10px;font-family:monospace;font-size:12px;z-index:9999;max-width:400px;';
+  statusDiv.textContent = 'Loading Gilla...';
+  document.body.appendChild(statusDiv);
+
+  function log(msg) {
+    console.log('[Gilla]', msg);
+    statusDiv.textContent += '\n' + msg;
+    statusDiv.scrollTop = statusDiv.scrollHeight;
+  }
+
+  log('Loading CSS...');
   // Load CSS
   const cssLink = document.createElement('link');
   cssLink.rel = 'stylesheet';
@@ -312,70 +326,100 @@ async function loadGillaAssets() {
   ];
 
   for (const src of scripts) {
+    log('Loading ' + src + '...');
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = src;
-      script.onload = resolve;
-      script.onerror = reject;
+      script.onload = () => { log('Loaded ' + src); resolve(); };
+      script.onerror = (e) => { log('ERROR loading ' + src); reject(e); };
       document.head.appendChild(script);
     });
   }
 
   // Inject importmap FIRST (before game.js module) - FIX PATHS
-  const response = await fetch('porthub/gilla/index.html');
-  const html = await response.text();
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
-  const importmap = doc.querySelector('script[type="importmap"]');
-  if (importmap) {
-    const existing = document.head.querySelector('script[type="importmap"]');
-    if (existing) existing.remove();
+  log('Fetching importmap...');
+  try {
+    const response = await fetch('porthub/gilla/index.html');
+    log('Fetched index.html, status: ' + response.status);
+    const html = await response.text();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const importmap = doc.querySelector('script[type="importmap"]');
+    if (importmap) {
+      log('Found importmap');
+      const existing = document.head.querySelector('script[type="importmap"]');
+      if (existing) existing.remove();
 
-    // Fix importmap paths to be absolute to porthub/gilla/
-    const importmapClone = importmap.cloneNode(true);
-    try {
-      const imports = JSON.parse(importmapClone.textContent);
-      const base = 'porthub/gilla/';
-      for (const key of Object.keys(imports.imports)) {
-        if (imports.imports[key].startsWith('./')) {
-          imports.imports[key] = base + imports.imports[key].slice(2);
+      // Fix importmap paths to be absolute to porthub/gilla/
+      const importmapClone = importmap.cloneNode(true);
+      try {
+        const imports = JSON.parse(importmapClone.textContent);
+        log('Original imports: ' + JSON.stringify(imports.imports));
+        const base = 'porthub/gilla/';
+        for (const key of Object.keys(imports.imports)) {
+          if (imports.imports[key].startsWith('./')) {
+            imports.imports[key] = base + imports.imports[key].slice(2);
+          }
         }
+        importmapClone.textContent = JSON.stringify(imports);
+        log('Rewritten imports: ' + JSON.stringify(imports.imports));
+      } catch (e) {
+        log('ERROR rewriting importmap: ' + e.message);
       }
-      importmapClone.textContent = JSON.stringify(imports);
-    } catch (e) {
-      console.warn('Failed to rewrite importmap paths:', e);
+      document.head.appendChild(importmapClone);
+      log('Importmap injected');
+    } else {
+      log('No importmap found!');
     }
-    document.head.appendChild(importmapClone);
+  } catch (e) {
+    log('ERROR fetching importmap: ' + e.message);
   }
 
   // Inject HTML elements NOW (before boot.js and game.js)
-  const bootDiv = doc.getElementById('boot');
-  const touchDiv = doc.getElementById('touch');
-  const dotDiv = doc.getElementById('dot');
-  const monsterDiv = doc.getElementById('monsterControls');
+  log('Injecting HTML...');
+  const response2 = await fetch('porthub/gilla/index.html');
+  const html2 = await response2.text();
+  const parser2 = new DOMParser();
+  const doc2 = parser2.parseFromString(html2, 'text/html');
+  const bootDiv = doc2.getElementById('boot');
+  const touchDiv = doc2.getElementById('touch');
+  const dotDiv = doc2.getElementById('dot');
+  const monsterDiv = doc2.getElementById('monsterControls');
 
   main.innerHTML = '';
   if (bootDiv) main.appendChild(bootDiv);
   if (touchDiv) main.appendChild(touchDiv);
   if (dotDiv) main.appendChild(dotDiv);
   if (monsterDiv) main.appendChild(monsterDiv);
+  log('HTML injected');
 
   // NOW load boot.js (canvas exists)
+  log('Loading boot.js...');
   await new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = 'porthub/gilla/boot.js';
-    script.onload = resolve;
-    script.onerror = reject;
+    script.onload = () => { log('Loaded boot.js'); resolve(); };
+    script.onerror = (e) => { log('ERROR loading boot.js'); reject(e); };
     document.head.appendChild(script);
   });
 
   // NOW load game.js as module (importmap + DOM ready)
+  log('Loading game.js...');
   const gameScript = document.createElement('script');
   gameScript.type = 'module';
   gameScript.src = 'porthub/gilla/game.js';
+  gameScript.onload = () => log('Loaded game.js');
+  gameScript.onerror = (e) => log('ERROR loading game.js: ' + e.message);
   document.head.appendChild(gameScript);
 
+  // Wait a bit for game.js to start
+  await new Promise(r => setTimeout(r, 500));
+
+  log('All assets loaded!');
   gillaAssetsLoaded = true;
+
+  // Remove status after 5 seconds
+  setTimeout(() => statusDiv.remove(), 5000);
 }
 
 async function launchGilla() {
