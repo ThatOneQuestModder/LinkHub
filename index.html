@@ -409,8 +409,11 @@ async function loadGillaAssets() {
     }
   };
 
-  window.addEventListener('error', e => log('JS ERROR: ' + e.message + ' at ' + e.filename + ':' + e.lineno));
-  window.addEventListener('unhandledrejection', e => log('UNHANDLED REJECTION: ' + e.reason));
+  window.addEventListener('error', e => log('JS ERROR: ' + e.message + ' at ' + e.filename + ':' + e.lineno + ' col:' + e.colno));
+  window.addEventListener('unhandledrejection', e => log('UNHANDLED REJECTION: ' + e.reason + (e.reason && e.reason.stack ? '\n' + e.reason.stack : '')));
+
+  // Also log security errors specifically
+  window.addEventListener('securitypolicyviolation', e => log('CSP VIOLATION: ' + e.violatedDirective + ' blocked: ' + e.blockedURI));
 
   // NOW load boot.js (canvas exists)
   log('Loading boot.js...');
