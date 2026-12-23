@@ -140,6 +140,9 @@ footer b{color:var(--ink)}
   .panel{right:.8rem}
 }
 </style>
+<script type="importmap">
+{"imports":{"three":"porthub/gilla/three.module.js","three-mesh-bvh":"porthub/gilla/three-mesh-bvh.js","three/addons/objects/Reflector.js":"porthub/gilla/Reflector.js"}}
+</script>
 </head>
 <body data-view="home">
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -336,53 +339,14 @@ async function loadGillaAssets() {
     });
   }
 
-  // Inject importmap FIRST - must be in DOM BEFORE game.js module script
-  log('Fetching importmap...');
-  try {
-    const response = await fetch('porthub/gilla/index.html');
-    log('Fetched index.html, status: ' + response.status);
-    const html = await response.text();
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    const importmap = doc.querySelector('script[type="importmap"]');
-    if (importmap) {
-      log('Found importmap');
-      const existing = document.head.querySelector('script[type="importmap"]');
-      if (existing) existing.remove();
-
-      // Fix importmap paths to be absolute to porthub/gilla/
-      const importmapClone = importmap.cloneNode(true);
-      try {
-        const imports = JSON.parse(importmapClone.textContent);
-        log('Original imports: ' + JSON.stringify(imports.imports));
-        const base = 'porthub/gilla/';
-        for (const key of Object.keys(imports.imports)) {
-          if (imports.imports[key].startsWith('./')) {
-            imports.imports[key] = base + imports.imports[key].slice(2);
-          }
-        }
-        importmapClone.textContent = JSON.stringify(imports);
-        log('Rewritten imports: ' + JSON.stringify(imports.imports));
-      } catch (e) {
-        log('ERROR rewriting importmap: ' + e.message);
-      }
-      document.head.appendChild(importmapClone);
-      log('Importmap injected');
-      // CRITICAL: Must wait for browser to process importmap
-      await new Promise(r => queueMicrotask(r));
-    } else {
-      log('No importmap found!');
-    }
-  } catch (e) {
-    log('ERROR fetching importmap: ' + e.message);
-  }
+  // Importmap is now hardcoded in HTML - no injection needed
+  log('Importmap already in HTML');
 
   // Inject HTML elements NOW (before boot.js and game.js)
   log('Injecting HTML...');
   const response2 = await fetch('porthub/gilla/index.html');
   const html2 = await response2.text();
   const parser2 = new DOMParser();
-  const doc2 = parser2.parseFromString(html2, 'text/html');
   const bootDiv = doc2.getElementById('boot');
   const touchDiv = doc2.getElementById('touch');
   const dotDiv = doc2.getElementById('dot');
