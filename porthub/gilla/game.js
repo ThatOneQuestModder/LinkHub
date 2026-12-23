@@ -12392,4 +12392,5 @@ function backToMenu() {
 $('playBtn').addEventListener('click', enterGame);
 window.gillaBoot?.onReady(() => { $('playBtn').disabled = INUSE.on || !mapAvailable; });
 setupTouch();
+window.preloadMap = preloadMap;
 preloadMap();
