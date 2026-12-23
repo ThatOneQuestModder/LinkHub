@@ -368,8 +368,8 @@ async function loadGillaAssets() {
       }
       document.head.appendChild(importmapClone);
       log('Importmap injected');
-      // Wait a tick for browser to process importmap
-      await new Promise(r => setTimeout(r, 50));
+      // CRITICAL: Must wait for browser to process importmap
+      await new Promise(r => queueMicrotask(r));
     } else {
       log('No importmap found!');
     }
@@ -424,6 +424,9 @@ async function loadGillaAssets() {
     script.onerror = (e) => { log('ERROR loading boot.js'); reject(e); };
     document.head.appendChild(script);
   });
+
+  // CRITICAL: Wait for importmap to be fully processed before creating module script
+  await new Promise(r => queueMicrotask(r));
 
   // NOW load game.js as module (importmap MUST be in DOM already)
   log('Loading game.js...');
