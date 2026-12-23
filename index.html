@@ -365,6 +365,15 @@ async function loadGillaAssets() {
 
 async function launchGilla() {
   await loadGillaAssets();
+  console.log('Gilla assets loaded, game should be running');
+
+  // Check if game.js started loading
+  setTimeout(() => {
+    console.log('Checking game state...');
+    console.log('window.gillaBoot:', window.gillaBoot);
+    console.log('window.Peer:', typeof window.Peer);
+  }, 1000);
+
   gillaLoaded = true;
 }
 
