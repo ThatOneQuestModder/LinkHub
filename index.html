@@ -321,7 +321,7 @@ async function loadGillaAssets() {
     });
   }
 
-  // Inject importmap FIRST (before game.js module)
+  // Inject importmap FIRST (before game.js module) - FIX PATHS
   const response = await fetch('porthub/gilla/index.html');
   const html = await response.text();
   const parser = new DOMParser();
@@ -330,7 +330,22 @@ async function loadGillaAssets() {
   if (importmap) {
     const existing = document.head.querySelector('script[type="importmap"]');
     if (existing) existing.remove();
-    document.head.appendChild(importmap.cloneNode(true));
+
+    // Fix importmap paths to be absolute to porthub/gilla/
+    const importmapClone = importmap.cloneNode(true);
+    try {
+      const imports = JSON.parse(importmapClone.textContent);
+      const base = 'porthub/gilla/';
+      for (const key of Object.keys(imports.imports)) {
+        if (imports.imports[key].startsWith('./')) {
+          imports.imports[key] = base + imports.imports[key].slice(2);
+        }
+      }
+      importmapClone.textContent = JSON.stringify(imports);
+    } catch (e) {
+      console.warn('Failed to rewrite importmap paths:', e);
+    }
+    document.head.appendChild(importmapClone);
   }
 
   // Inject HTML elements NOW (before boot.js and game.js)
