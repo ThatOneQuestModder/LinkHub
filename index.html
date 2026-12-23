@@ -412,14 +412,23 @@ async function loadGillaAssets() {
   gameScript.onerror = (e) => log('ERROR loading game.js: ' + e.message);
   document.head.appendChild(gameScript);
 
-  // Wait a bit for game.js to start
-  await new Promise(r => setTimeout(r, 500));
+  // Wait for game.js to execute and expose preloadMap
+  log('Waiting for game.js to initialize...');
+  for (let i = 0; i < 50; i++) {
+    await new Promise(r => setTimeout(r, 100));
+    if (typeof window.preloadMap === 'function') {
+      log('Found window.preloadMap, starting map load...');
+      window.preloadMap().then(() => log('preloadMap completed')).catch(e => log('preloadMap error: ' + e.message));
+      break;
+    }
+    if (i === 49) log('WARNING: preloadMap not found on window after 5s');
+  }
 
   log('All assets loaded!');
   gillaAssetsLoaded = true;
 
-  // Remove status after 5 seconds
-  setTimeout(() => statusDiv.remove(), 5000);
+  // Remove status after 10 seconds
+  setTimeout(() => statusDiv.remove(), 10000);
 }
 
 async function launchGilla() {
