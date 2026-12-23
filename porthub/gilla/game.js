@@ -11896,7 +11896,19 @@ const peerIdOf = code => 'gilla-' + code.toLowerCase();
 function openPeer(id) {   // resolves an open Peer, or null if the id is taken / the broker can't be reached
   return new Promise(resolve => {
     let peer;
-    try { peer = id ? new Peer(id) : new Peer(); } catch { resolve(null); return; }
+    try {
+      const peerConfig = {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+          ]
+        }
+      };
+      peer = id ? new Peer(id, peerConfig) : new Peer(peerConfig);
+    } catch { resolve(null); return; }
     let opened = false;
     const timer = setTimeout(() => { if (!opened) { try { peer.destroy(); } catch { } resolve(null); } }, 20000);
     peer.on('open', () => { opened = true; clearTimeout(timer); resolve(peer); });
