@@ -395,6 +395,23 @@ async function loadGillaAssets() {
   if (monsterDiv) main.appendChild(monsterDiv);
   log('HTML injected');
 
+  // Install fetch wrapper EARLY (before game.js top-level await runs)
+  const originalFetch = window.fetch;
+  window.fetch = async function(url, options) {
+    log('FETCH: ' + url);
+    try {
+      const response = await originalFetch.apply(this, arguments);
+      log('FETCH OK: ' + url + ' -> ' + response.status);
+      return response;
+    } catch (e) {
+      log('FETCH ERROR: ' + url + ' -> ' + e.message);
+      throw e;
+    }
+  };
+
+  window.addEventListener('error', e => log('JS ERROR: ' + e.message + ' at ' + e.filename + ':' + e.lineno));
+  window.addEventListener('unhandledrejection', e => log('UNHANDLED REJECTION: ' + e.reason));
+
   // NOW load boot.js (canvas exists)
   log('Loading boot.js...');
   await new Promise((resolve, reject) => {
@@ -427,24 +444,6 @@ async function loadGillaAssets() {
     }
     if (i === 49) log('WARNING: preloadMap not found on window after 5s');
   }
-
-  // Also expose global error handler to catch module errors
-  window.addEventListener('error', e => log('JS ERROR: ' + e.message + ' at ' + e.filename + ':' + e.lineno));
-  window.addEventListener('unhandledrejection', e => log('UNHANDLED REJECTION: ' + e.reason));
-
-  // Patch fetch to log all requests
-  const originalFetch = window.fetch;
-  window.fetch = async function(url, options) {
-    log('FETCH: ' + url);
-    try {
-      const response = await originalFetch.apply(this, arguments);
-      log('FETCH OK: ' + url + ' -> ' + response.status);
-      return response;
-    } catch (e) {
-      log('FETCH ERROR: ' + url + ' -> ' + e.message);
-      throw e;
-    }
-  };
 
   log('All assets loaded!');
   gillaAssetsLoaded = true;
