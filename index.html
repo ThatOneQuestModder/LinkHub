@@ -75,6 +75,12 @@ section.group{margin-top:1.8rem}
 body[data-view="tab"] .group-head h2{font-size:1.7rem;letter-spacing:-.035em}
 .group-head .n{font:500 .74rem var(--mono);color:var(--muted)}
 .sub-head{margin:1.2rem 0 .5rem;font-size:.95rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+
+/* Hub switcher */
+.hub-switcher{display:flex;gap:.4rem;margin-right:1rem;padding:.15rem;background:var(--surface);border:1px solid var(--ink);border-radius:3px}
+.hub-btn{border:0;background:transparent;padding:.4rem .7rem;cursor:pointer;font:700 .72rem var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border-radius:2px;transition:.12s}
+.hub-btn:hover{color:var(--ink)}
+.hub-btn[aria-selected="true"]{background:var(--ink);color:var(--bg);box-shadow:2px 2px 0 var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:.75rem;counter-reset:n}
 .card{position:relative;display:flex;align-items:center;gap:.7rem;background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:.8rem .5rem .8rem .8rem;text-decoration:none;color:var(--ink);min-width:0;transition:transform .12s,box-shadow .12s,border-color .12s;animation:pop .3s both;animation-delay:calc(var(--i,0)*18ms)}
 .card:before{counter-increment:n;content:counter(n,decimal-leading-zero);align-self:flex-start;margin-top:.22rem;font:700 .66rem var(--mono);color:var(--accent-text)}
@@ -128,6 +134,10 @@ footer b{color:var(--ink)}
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <header class="top"><div class="top-in">
+  <div class="hub-switcher" id="hub-switcher" role="tablist" aria-label="Select hub">
+    <button class="hub-btn" id="hub-linkhub" role="tab" aria-selected="true" data-hub="linkhub">LinkHub</button>
+    <button class="hub-btn" id="hub-porthub" role="tab" aria-selected="false" data-hub="porthub">PortHub</button>
+  </div>
   <button class="brand" id="brand" aria-label="Home"><span class="logo">↗</span><span class="t">Link Hub</span></button>
   <label class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -262,6 +272,33 @@ function setActive(id) {
   try { history.replaceState(null, '', id && id !== 'home' ? '#' + id : location.pathname); } catch (e) {}
 }
 document.getElementById('brand').addEventListener('click', () => setActive('home'));
+
+// hub switcher
+let currentHub = 'linkhub';
+const hubBtns = {
+  linkhub: document.getElementById('hub-linkhub'),
+  porthub: document.getElementById('hub-porthub')
+};
+const hubTitle = document.querySelector('.brand .t');
+const sideNav = document.getElementById('nav');
+function switchHub(hub) {
+  currentHub = hub;
+  Object.entries(hubBtns).forEach(([key, btn]) => {
+    btn.setAttribute('aria-selected', key === hub);
+  });
+  if (hub === 'porthub') {
+    hubTitle.textContent = 'Port Hub';
+    sideNav.style.display = 'none';
+    setActive('home');
+    q.placeholder = 'PortHub coming soon…';
+  } else {
+    hubTitle.textContent = 'Link Hub';
+    sideNav.style.display = '';
+    q.placeholder = 'search…';
+  }
+}
+hubBtns.linkhub.addEventListener('click', () => switchHub('linkhub'));
+hubBtns.porthub.addEventListener('click', () => switchHub('porthub'));
 
 // search / view
 function filter() {
