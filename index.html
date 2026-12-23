@@ -425,19 +425,18 @@ async function loadGillaAssets() {
     document.head.appendChild(script);
   });
 
-  // CRITICAL: Wait for importmap to be fully processed before creating module script
+  // CRITICAL: Wait for importmap to be fully processed
   await new Promise(r => queueMicrotask(r));
 
-  // NOW load game.js as module (importmap MUST be in DOM already)
-  log('Loading game.js...');
-  await new Promise((resolve, reject) => {
-    const gameScript = document.createElement('script');
-    gameScript.type = 'module';
-    gameScript.src = 'porthub/gilla/game.js';
-    gameScript.onload = () => { log('Loaded game.js'); resolve(); };
-    gameScript.onerror = (e) => { log('ERROR loading game.js: ' + e.message); reject(e); };
-    document.head.appendChild(gameScript);
-  });
+  // NOW load game.js via dynamic import() - evaluated AFTER importmap is processed
+  log('Loading game.js via dynamic import...');
+  try {
+    await import('porthub/gilla/game.js');
+    log('Loaded game.js');
+  } catch (e) {
+    log('ERROR loading game.js: ' + e.message);
+    throw e;
+  }
 
   // Wait for game.js to execute and expose preloadMap
   log('Waiting for game.js to initialize...');
