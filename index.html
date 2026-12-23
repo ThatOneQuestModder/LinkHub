@@ -424,6 +424,10 @@ async function loadGillaAssets() {
     if (i === 49) log('WARNING: preloadMap not found on window after 5s');
   }
 
+  // Also expose global error handler to catch module errors
+  window.addEventListener('error', e => log('JS ERROR: ' + e.message + ' at ' + e.filename + ':' + e.lineno));
+  window.addEventListener('unhandledrejection', e => log('UNHANDLED REJECTION: ' + e.reason));
+
   log('All assets loaded!');
   gillaAssetsLoaded = true;
 
