@@ -469,6 +469,25 @@ async function launchGilla() {
   gillaLoaded = true;
 }
 
+async function launchCrossy() {
+  main.innerHTML = `
+    <div style="width:100%;height:100%;display:flex;flex-direction:column;">
+      <div style="padding:1rem;text-align:center;background:var(--surface);border-bottom:1px solid var(--ink);">
+        <h2 style="margin:0;font:800 1.5rem var(--mono);">Crossy Road</h2>
+        <p style="margin:.5rem 0 0;color:var(--muted);font-size:.9rem;">Endless arcade hopper — Poki version</p>
+      </div>
+      <iframe
+        id="crossy-iframe"
+        src="https://s.gameszur.com/gamehub/crossy-road/"
+        style="flex:1;border:none;background:#5dc7e7;"
+        allow="fullscreen"
+        allowfullscreen>
+      </iframe>
+    </div>
+  `;
+  document.body.dataset.view = 'porthub';
+}
+
 function showGillaCard() {
   main.innerHTML = `
     <div class="porthub-grid">
@@ -478,15 +497,30 @@ function showGillaCard() {
         <div class="porthub-card-desc">WebXR multiplayer horror game</div>
         <div class="porthub-card-hint">Click to launch</div>
       </div>
+      <div class="porthub-card" id="crossy-card" tabindex="0" role="button" aria-label="Launch Crossy Road">
+        <div class="porthub-card-icon">🐔</div>
+        <div class="porthub-card-title">Crossy Road</div>
+        <div class="porthub-card-desc">Endless arcade hopper</div>
+        <div class="porthub-card-hint">Click to play</div>
+      </div>
     </div>
   `;
 
-  const card = document.getElementById('gilla-card');
-  card.addEventListener('click', launchGilla);
-  card.addEventListener('keydown', (e) => {
+  const gillaCard = document.getElementById('gilla-card');
+  gillaCard.addEventListener('click', launchGilla);
+  gillaCard.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       launchGilla();
+    }
+  });
+
+  const crossyCard = document.getElementById('crossy-card');
+  crossyCard.addEventListener('click', launchCrossy);
+  crossyCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      launchCrossy();
     }
   });
 }
